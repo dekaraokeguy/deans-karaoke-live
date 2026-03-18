@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Karaoke Overlay</title>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<style>
+body{margin:0;background:transparent;font-family:Arial;}
+
+#chat{
+position:absolute;
+bottom:20px;
+left:20px;
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+.message{
+padding:10px;
+color:white;
+word-wrap:break-word;
+}
+
+.message img{
+margin-top:8px;
+}
+
+/* Typing indicator */
+#typingIndicator{
+position:absolute;
+bottom:0;
+left:20px;
+color:white;
+display:flex;
+align-items:center;
+gap:6px;
+font-size:16px;
+}
+
+.typingDots{
+display:flex;
+gap:3px;
+}
+
+.typingDots span{
+width:6px;
+height:6px;
+background:white;
+border-radius:50%;
+display:inline-block;
+animation:typingBounce 1.3s infinite;
+}
+
+.typingDots span:nth-child(2){animation-delay:0.2s;}
+.typingDots span:nth-child(3){animation-delay:0.4s;}
+
+@keyframes typingBounce{
+0%,60%,100%{transform:translateY(0);}
+30%{transform:translateY(-5px);}
+}
+
+#spotlightBanner{
+position:absolute;
+top:20%;
+left:50%;
+transform:translateX(-50%);
+font-size:70px;
+font-weight:bold;
+color:white;
+background:rgba(0,0,0,.7);
+padding:20px 40px;
+border-radius:20px;
+display:none;
+text-align:center;
+z-index:9999;
+}
+
+#pinnedMessage{
+position:absolute;
+top:10px;
+left:50%;
+transform:translateX(-50%);
+background:#8a2be2;
+color:white;
+padding:10px 20px;
+border-radius:20px;
+font-size:20px;
+display:none;
+z-index:9999;
+}
+
+#qrJoin{
+position:absolute;
+top:20px;
+right:20px;
+width:150px;
+display:none;
+z-index:9999;
+}
+
+#selfieWall{
+position:absolute;
+bottom:200px;
+right:20px;
+width:300px;
+display:none;
+flex-wrap:wrap;
+gap:6px;
+z-index:9999;
+}
+
+@keyframes floatUp{
+0%{transform:translateY(0);opacity:1;}
+100%{transform:translateY(-400px);opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<div id="chat"></div>
+<div id="typingIndicator"></div>
+<div id="spotlightBanner"></div>
+<div id="pinnedMessage"></div>
+<img id="qrJoin" src="qr.png">
+<div id="selfieWall"></div>
+
+<script>
+
+const socket=io();
+
+const chat=document.getElementById("chat");
+const spotlightBanner=document.getElementById("spotlightBanner");
+const pinnedMessage=document.getElementById("pinnedMessage");
+const selfieWall=document.getElementById("selfieWall");
+const qrJoin=document.getElementById("qrJoin");
+const typingIndicator=document.getElementById("typingIndicator");
+
+let settings={
+fontSize:18,
+bubbleRadius:20,
+width:35,
+opacity:0.75,
+imageSize:180,
+avatarSize:40,
+overlayAvatarSize:40
+};
+
+socket.on("message history",msgs=>msgs.forEach(addMessage));
+
+socket.on("settings update",s=>{
+settings=s;
+
+/* container size */
+chat.style.width = settings.width + "%";
+chat.style.maxWidth = settings.width + "%";
+
+/* ✅ FIX: update ALL avatars properly */
+resizeAvatars();
+
+updateMessages();
+});
+
+socket.on("chat message",addMessage);
+
+socket.on("clear chat",()=>{
+chat.innerHTML="";
+});
+
+/* spotlight / pin / etc unchanged */
+socket.on("spotlight singer",n=>{
+spotlightBanner.innerHTML="🎤 NOW SINGING<br>"+n;
+spotlightBanner.style.display="block";
+setTimeout(()=>{spotlightBanner.style.display="none";},15000);
+});
+
+socket.on("spotlight timed",d=>{
+spotlightBanner.innerHTML="🎤 NOW SINGING<br>"+d.name;
+spotlightBanner.style.display="block";
+setTimeout(()=>{spotlightBanner.style.display="none";},d.time*1000);
+});
+
+socket.on("clear spotlight",()=>{
+spotlightBanner.style.display="none";
+});
+
+socket.on("pin message",m=>{
+pinnedMessage.innerText=m;
+pinnedMessage.style.display="block";
+});
+
+socket.on("clear pin",()=>{
+pinnedMessage.style.display="none";
+});
+
+socket.on("selfie wall",s=>{
+selfieWall.style.display=s==="on"?"flex":"none";
+});
+
+socket.on("toggle qr",()=>{
+qrJoin.style.display=qrJoin.style.display==="none"?"block":"none";
+});
+
+socket.on("overlay layout",l=>{
+if(l.spotlightX!==undefined) spotlightBanner.style.left=l.spotlightX+"px";
+if(l.spotlightY!==undefined) spotlightBanner.style.top=l.spotlightY+"px";
+if(l.pinX!==undefined) pinnedMessage.style.left=l.pinX+"px";
+if(l.pinY!==undefined) pinnedMessage.style.top=l.pinY+"px";
+});
+
+/* typing */
+socket.on("typing users",names=>{
+if(names.length){
+typingIndicator.innerHTML =
+names.join(", ") + " typing " +
+'<div class="typingDots"><span></span><span></span><span></span></div>';
+}else{
+typingIndicator.innerHTML="";
+}
+});
+
+/* reactions */
+socket.on("reaction",e=>{
+const r=document.createElement("div");
+r.innerText=e;
+r.style.position="fixed";
+r.style.bottom="40px";
+r.style.right=Math.random()*300+"px";
+r.style.fontSize="40px";
+r.style.pointerEvents="none";
+r.style.animation="floatUp 3s linear";
+document.body.appendChild(r);
+setTimeout(()=>r.remove(),3000);
+});
+
+const userColors = {};
+const colorClasses = [
+"rgba(123,31,162,0.7)",
+"rgba(106,27,154,0.7)",
+"rgba(94,53,177,0.7)",
+"rgba(142,36,170,0.7)"
+];
+
+/* ✅ MESSAGE BUILDER */
+function addMessage(d){
+
+if(!userColors[d.name]){
+  userColors[d.name] = colorClasses[
+    Object.keys(userColors).length % colorClasses.length
+  ];
+}
+
+const wrapper = document.createElement("div");
+wrapper.style.display = "flex";
+wrapper.style.alignItems = "flex-end";
+wrapper.style.gap = "8px";
+
+/* ✅ IMPORTANT: ADD CLASS */
+const avatar = document.createElement("img");
+avatar.className = "overlayAvatar";   // 🔥 KEY FIX
+avatar.src = d.avatar || "";
+
+/* size applied here */
+applyAvatarSize(avatar);
+
+avatar.style.borderRadius = "50%";
+avatar.style.objectFit = "cover";
+
+const bubble = document.createElement("div");
+bubble.className = "message";
+bubble.style.background = userColors[d.name];
+
+bubble.innerHTML =
+  `<strong>${d.name}</strong><br>` +
+  (d.message ? d.message.replace(/\n/g,"<br>") : "") +
+  (d.image ? '<img src="'+d.image+'">' : "");
+
+wrapper.appendChild(avatar);
+wrapper.appendChild(bubble);
+
+chat.appendChild(wrapper);
+
+updateMessages();
+}
+
+/* ✅ CENTRAL SIZE FUNCTION */
+function applyAvatarSize(img){
+const size = settings.overlayAvatarSize || 40;
+
+img.style.width = size + "px";
+img.style.height = size + "px";
+img.style.minWidth = size + "px";
+img.style.minHeight = size + "px";
+img.style.maxWidth = size + "px";
+img.style.maxHeight = size + "px";
+}
+
+/* ✅ RESIZE ALL EXISTING AVATARS */
+function resizeAvatars(){
+document.querySelectorAll(".overlayAvatar").forEach(applyAvatarSize);
+}
+
+function updateMessages(){
+
+document.querySelectorAll(".message").forEach(msg=>{
+
+msg.style.fontSize = settings.fontSize + "px";
+msg.style.borderRadius = settings.bubbleRadius + "px";
+msg.style.background = "rgba(0,0,0," + settings.opacity + ")";
+msg.style.maxWidth = "100%";
+msg.style.width = "fit-content";
+
+const img = msg.querySelector("img");
+
+if(img){
+  img.style.maxWidth = settings.imageSize + "px";
+  img.style.maxHeight = settings.imageSize + "px";
+}
+
+});
+
+}
+
+/* auto remove old messages */
+setInterval(()=>{
+const msgs=document.querySelectorAll("#chat .message");
+if(msgs.length>8){
+msgs[0].style.opacity="0";
+setTimeout(()=>msgs[0].remove(),1000);
+}
+},4000);
+
+</script>

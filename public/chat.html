@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<head>
+<meta charset="UTF-8">
+<title>Dean De Karaoke Guy Show</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:Arial;background:#140026;}
+.app{display:flex;flex-direction:column;height:100%;max-width:500px;margin:auto;background:#1b0033;}
+#login{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;}
+.loginCard{
+  background:#0f1b4c;
+  padding:25px 20px;
+  border-radius:20px;
+  width:100%;
+  box-shadow:0 10px 25px rgba(0,0,0,0.5);
+}
+
+.micIcon{
+  width:60px;
+  height:60px;
+  background:#0fd3d3;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:28px;
+  margin:0 auto 15px;
+}
+
+#login h2{
+  font-size:20px;
+  margin-bottom:5px;
+  color:#fff; /* FIX: makes it visible */
+}
+
+#login p{
+  font-size:14px;
+  color:#ccc;
+  margin-bottom:15px;
+}
+
+.avatarRow{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  margin-bottom:15px;
+}
+
+.avatar{
+  width:50px;
+  height:50px;
+  background:#f4b26b;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  font-size:18px;
+}
+
+.smallIcon{
+  width:35px;
+  height:35px;
+  background:#1b2a6b;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#login img{
+  width:100%;
+  max-width:350px;
+  margin-bottom:20px;
+}
+#login input{width:100%;padding:14px;border:none;border-radius:25px;margin-bottom:15px;font-size:16px;}
+#login button{width:100%;padding:14px;border:none;border-radius:25px;background:#a020f0;color:#fff;font-weight:bold;font-size:16px;}
+#chatContainer{display:none;flex-direction:column;height:100vh;}
+.header{
+padding:12px;
+background:#240046;
+color:white;
+text-align:center;
+font-weight:bold;
+position:sticky;
+position:-webkit-sticky;
+top:0;
+z-index:9999;
+}
+#messages{
+flex:1;
+overflow-y:auto;
+display:flex;
+flex-direction:column;
+padding:12px;
+gap:10px;
+-webkit-overflow-scrolling:touch;
+}
+#spacer{flex-grow:1;}
+.message{max-width:82%;padding:10px 14px;border-radius:18px;display:inline-block;word-wrap:break-word;font-size:15px;color:white;}
+.user1{background:#7b1fa2} .user2{background:#6a1b9a} .user3{background:#5e35b1} .user4{background:#8e24aa}
+.self{align-self:flex-end;background:#a020f0;}
+
+/* IMAGE FIX: scale properly on mobile & desktop */
+.message img{
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:100%;
+  object-fit:contain;
+  border-radius:12px;
+  margin:6px auto;
+  background:#1b0033;
+}
+
+/* Preview images */
+#preview img{
+  display:block;
+  width:auto;
+  height:auto;
+  max-width:90vw;
+  object-fit:contain;
+  border-radius:12px;
+  margin:auto;
+  background:#1b0033;
+}
+
+#typingIndicator{
+padding:4px 12px;
+color:#ccc;
+font-size:13px;
+min-height:18px;
+display:flex;
+align-items:center;
+gap:6px;
+}
+
+.typingDots{
+display:flex;
+gap:3px;
+}
+
+.typingDots span{
+width:6px;
+height:6px;
+background:#ccc;
+border-radius:50%;
+display:inline-block;
+animation:typingBounce 1.3s infinite;
+}
+
+.typingDots span:nth-child(2){animation-delay:0.2s;}
+.typingDots span:nth-child(3){animation-delay:0.4s;}
+
+@keyframes typingBounce{
+0%,60%,100%{transform:translateY(0);}
+30%{transform:translateY(-4px);}
+}
+#emojiPanel{display:none;padding:8px;background:#1b0033;max-height:120px;overflow-y:auto;}
+#stickerPanel{
+display:none;
+padding:8px;
+background:#1b0033;
+max-height:140px;
+overflow-y:auto;
+text-align:center;
+}
+
+#stickerPanel img{
+width:70px;
+margin:6px;
+cursor:pointer;
+border-radius:10px;
+}
+#emojiPanel span{font-size:26px;margin:5px;cursor:pointer;}
+#quickReactions{text-align:center;padding:6px;background:#1b0033;}
+#quickReactions span{font-size:26px;margin:0 8px;cursor:pointer;}
+.inputBar{display:flex;align-items:center;padding:8px;gap:8px;background:#240046;position:sticky;bottom:0;}
+textarea{flex:1;border-radius:25px;border:none;padding:10px 14px;font-size:15px;height:40px;resize:none;}
+.iconBtn{font-size:24px;color:#fff;cursor:pointer;}
+.sendBtn{font-size:24px;font-weight:bold;color:#00ffcc;}
+
+/* MOBILE: allow taller images */
+@media screen and (max-width:480px){
+  .message{max-width:90%;font-size:14px;}
+  .message img{max-height:60vh;}
+  #preview img{max-height:60vh;}
+}
+
+/* LAPTOP/DESKTOP: slightly smaller tall images */
+@media screen and (min-width:481px){
+  .message img{max-height:400px;}
+  #preview img{max-height:400px;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <div id="login">
+  
+  <div class="loginCard">
+
+    <div class="micIcon">🎤</div>
+
+    <h2>Welcome to Karaoke Live!</h2>
+    <p>Pick a nickname to join the chat</p>
+
+    <div class="avatarRow">
+  <div class="avatar" id="avatarPreview">+</div>
+  <div class="smallIcon" onclick="document.getElementById('avatarInput').click()">📷</div>
+</div>
+
+<input type="file" id="avatarInput" accept="image/*" style="display:none">
+
+    <input id="nameInput" placeholder="Enter nickname">
+
+    <button id="joinBtn">Join Chat 🎤</button>
+
+  </div>
+
+</div>
+
+  <div id="chatContainer">
+    <div class="header">
+      🎤 Dean's Live Karaoke Party Chat
+      <span style="float:right;cursor:pointer;font-size:14px" onclick="logout()">Logout</span>
+    </div>
+
+    <div id="messages">
+      <div id="spacer"></div>
+    </div>
+
+    <div id="typingIndicator"></div>
+    <div id="preview"></div>
+    <div id="emojiPanel"></div>
+<div id="stickerPanel"></div>
+
+    <div id="quickReactions">
+      <span onclick="sendReaction('👍')">👍</span>
+      <span onclick="sendReaction('❤️')">❤️</span>
+      <span onclick="sendReaction('😂')">😂</span>
+      <span onclick="sendReaction('🔥')">🔥</span>
+      <span onclick="sendReaction('👏')">👏</span>
+    </div>
+
+    <div class="inputBar">
+      <span class="iconBtn" onclick="openCamera()">📷</span>
+      <span class="iconBtn" onclick="openFile()">📎</span>
+<span class="iconBtn" onclick="document.getElementById('avatarInput').click()">👤</span>
+      <span class="iconBtn" onclick="toggleEmoji()">🎉</span>
+      <span class="iconBtn" onclick="toggleStickers()">⭐</span>
+      <textarea id="text" placeholder="Type a message"></textarea>
+      <span class="iconBtn sendBtn" onclick="sendMessage()">➤</span>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" style="display:none">
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<script>
+const socket = io({
+  transports:["websocket","polling"]
+});
+
+// DOM elements
+const nameInput = document.getElementById("nameInput");
+const login = document.getElementById("login");
+const chatContainer = document.getElementById("chatContainer");
+const messages = document.getElementById("messages");
+const preview = document.getElementById("preview");
+const text = document.getElementById("text");
+const fileInput = document.getElementById("fileInput");
+const cameraInput = document.getElementById("cameraInput");
+const typingIndicator = document.getElementById("typingIndicator");
+const joinBtn = document.getElementById("joinBtn");
+const emojiPanel = document.getElementById("emojiPanel");
+const avatarInput = document.getElementById("avatarInput");
+const avatarPreview = document.getElementById("avatarPreview");
+
+avatarInput.addEventListener("change", async (e)=>{
+
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const url = URL.createObjectURL(file);
+
+  avatarPreview.innerHTML =
+  `<img src="${url}" style="width:100%;height:100%;border-radius:50%">`;
+
+  document.querySelectorAll(".avatar").forEach(a=>{
+    a.innerHTML = `<img src="${url}" style="width:100%;height:100%;border-radius:50%">`;
+  });
+
+  try{
+    const fd = new FormData();
+    fd.append("image", file);
+
+    const res = await fetch("/upload",{method:"POST",body:fd});
+    const data = await res.json();
+
+    userAvatar = data.imageUrl;
+  }catch(err){
+    console.log("Avatar upload failed:", err);
+  }
+
+});
+const stickerPanel = document.getElementById("stickerPanel");
+let selectedSticker = null;
+let userAvatar = null;
+let overlaySettings = {
+  avatarSize: 40
+};
+// AUTO LOAD ALL STICKERS FROM SERVER
+fetch("/stickers")
+.then(res=>res.json())
+.then(stickers=>{
+
+stickers.forEach(s=>{
+
+const img=document.createElement("img");
+
+img.src="/stickers/"+s;
+
+img.onclick=()=>{
+
+if(selectedSticker){
+alert("Send this sticker first before choosing another.");
+return;
+}
+
+selectedSticker="/stickers/"+s;
+
+preview.style.display="block";
+preview.innerHTML=`<img src="${selectedSticker}">`;
+
+uploadedImageUrl=selectedSticker;
+
+};
+
+stickerPanel.appendChild(img);
+
+});
+
+});
+
+// Chat state
+let userName = "";
+let uploadedImageUrl = null;
+let typingTimer = null;
+
+// Colors & emojis
+const userColors = {};
+const colorClasses = ["user1","user2","user3","user4"];
+const emojiList = ["😀","😂","🤣","😍","😎","🥳","🔥","👏","🎤","🎉","❤️","👍"];
+
+// Populate emoji panel
+emojiList.forEach(e => {
+  const span = document.createElement("span");
+  span.textContent = e;
+  span.onclick = () => { text.value += e; toggleEmoji(); text.focus(); };
+  emojiPanel.appendChild(span);
+});
+// Sticker list (files inside /public/stickers/)
+
+
+// Start chat
+function startChat() {
+  userName = nameInput.value.trim();
+  if (!userName) return alert("Enter name");
+  login.style.display = "none";
+  chatContainer.style.display = "flex";
+  scrollChatBottom();
+}
+
+// Logout
+function logout() { location.reload(); }
+
+// File/camera handlers
+function openFile() { fileInput.click(); }
+function openCamera() { cameraInput.click(); }
+
+fileInput.addEventListener("change", handleFileUpload);
+cameraInput.addEventListener("change", handleFileUpload);
+
+async function handleFileUpload(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  preview.style.display="block";
+  preview.innerHTML=`<img src="${URL.createObjectURL(file)}">`;
+  const fd=new FormData();
+  fd.append("image",file);
+  const res=await fetch("/upload",{method:"POST",body:fd});
+  const data=await res.json();
+  uploadedImageUrl=data.imageUrl;
+}
+
+// Toggle emoji panel
+function toggleEmoji() { emojiPanel.style.display = emojiPanel.style.display === "block" ? "none" : "block"; }
+function toggleStickers(){
+stickerPanel.style.display =
+stickerPanel.style.display==="block" ? "none":"block";
+}
+
+// Send reaction
+function sendReaction(e){ socket.emit("reaction",e); }
+
+// Send chat message
+function sendMessage(){
+  const msg=text.value.trim();
+  if(!msg && !uploadedImageUrl) return;
+  socket.emit("chat message",{
+  name:userName,
+  message:msg,
+  image:uploadedImageUrl,
+  avatar:userAvatar
+});
+  text.value="";
+uploadedImageUrl=null;
+selectedSticker=null;
+preview.style.display="none";
+  socket.emit("stop typing");
+typingIndicator.textContent="";
+}
+
+// Typing indicator
+text.addEventListener("input",()=>{
+  socket.emit("typing",userName);
+  clearTimeout(typingTimer);
+  typingTimer=setTimeout(()=>{socket.emit("stop typing");},1200);
+});
+
+// Scroll chat to bottom
+function scrollChatBottom(){messages.scrollTop=messages.scrollHeight;}
+
+// Add a message
+function addMessage(data){
+  if(!userColors[data.name]){userColors[data.name]=colorClasses[Object.keys(userColors).length % colorClasses.length];}
+ const div=document.createElement("div");
+div.className="message "+userColors[data.name];
+
+if(data.name===userName) div.classList.add("self");
+
+const avatarHTML = data.avatar
+  ? `<img class="chatAvatar" src="${data.avatar}" style="border-radius:50%;margin-right:10px;flex-shrink:0;">`
+  : `<div style="width:40px;height:40px;border-radius:50%;background:#444;margin-right:10px;flex-shrink:0;"></div>`;
+
+div.innerHTML = `
+  <div style="display:flex;align-items:center;">
+    ${avatarHTML}
+    <strong>${data.name}</strong>
+  </div>
+  ${data.message || ""}
+  ${data.image ? `<img src="${data.image}" onload="scrollChatBottom()">` : ""}
+`;
+
+messages.appendChild(div);
+updateAvatarSizes(); // 🔥 APPLY SIZE HERE
+scrollChatBottom(); 
+}
+
+// Socket events
+socket.on("settings update",(s)=>{
+  overlaySettings = s;
+  updateAvatarSizes();
+});
+socket.on("chat message",addMessage);
+socket.on("message history",history=>history.forEach(addMessage));
+socket.on("typing users",names=>{
+if(names.length){
+typingIndicator.innerHTML =
+names.join(", ") + " typing " +
+'<div class="typingDots"><span></span><span></span><span></span></div>';
+}else{
+typingIndicator.innerHTML="";
+}
+});
+
+joinBtn.addEventListener("click",startChat);
+function updateAvatarSizes(){
+
+  const size = overlaySettings.avatarSize || 40;
+
+  document.querySelectorAll(".chatAvatar").forEach(img=>{
+    img.style.width = size + "px";
+    img.style.height = size + "px";
+  });
+
+}
+</script>
+
+</body>
+</html>

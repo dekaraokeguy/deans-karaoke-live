@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Karaoke Control Panel</title>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<style>
+body{background:#111;color:white;font-family:Arial;margin:0;padding:20px;}
+.section{background:#1d1d1d;margin-bottom:15px;border-radius:10px;overflow:hidden;}
+.section h3{margin:0;padding:12px;background:#8a2be2;cursor:pointer;}
+.sectionContent{display:none;padding:15px;}
+button{padding:8px 14px;margin:5px;border:none;border-radius:6px;background:#8a2be2;color:white;cursor:pointer;}
+input,select{padding:6px;margin:5px;}
+</style>
+</head>
+<body>
+
+<h2>🎛 Karaoke Show Controls</h2>
+
+<div class="section"><h3 onclick="toggle(this)">💬 Chat Controls</h3>
+<div class="sectionContent"><button onclick="clearChat()">Clear Chat</button></div></div>
+
+<div class="section"><h3 onclick="toggle(this)">🎤 Singer Spotlight</h3>
+<div class="sectionContent">
+<input id="singerName" placeholder="Singer Name">
+<button onclick="spotlightSinger()">Show</button>
+<input id="spotTime" type="number" value="15">
+<button onclick="spotlightTimed()">Timed</button>
+<button onclick="clearSpotlight()">Clear</button>
+</div></div>
+
+<div class="section"><h3 onclick="toggle(this)">📌 Pinned Message</h3>
+<div class="sectionContent">
+<input id="pinText" placeholder="Pinned Message">
+<button onclick="pinMessage()">Pin</button>
+<button onclick="clearPin()">Clear</button>
+</div></div>
+
+<div class="section"><h3 onclick="toggle(this)">🎉 Audience Effects</h3>
+<div class="sectionContent">
+<button onclick="storm('🔥')">🔥 Storm</button>
+<button onclick="storm('👏')">👏 Storm</button>
+<button onclick="storm('❤️')">❤️ Storm</button>
+<br><br>
+<button onclick="selfieWall('on')">Enable Selfie Wall</button>
+<button onclick="selfieWall('off')">Disable Selfie Wall</button>
+<br><br>
+<button onclick="toggleQR()">Toggle QR Join</button>
+</div></div>
+
+<div class="section"><h3 onclick="toggle(this)">📐 Overlay Position</h3>
+<div class="sectionContent">
+<label>Spotlight X</label><input type="range" min="0" max="1500" id="spotX">
+<label>Spotlight Y</label><input type="range" min="0" max="900" id="spotY">
+<label>Pin X</label><input type="range" min="0" max="1500" id="pinX">
+<label>Pin Y</label><input type="range" min="0" max="900" id="pinY">
+<br><button onclick="updateLayout()">Apply Layout</button>
+</div></div>
+
+<div class="section"><h3 onclick="toggle(this)">🎨 Overlay Style</h3>
+<div class="sectionContent">
+<label>Font</label><input type="range" min="14" max="50" value="18" id="fontSize">
+<label>Bubble Radius</label><input type="range" min="5" max="60" value="20" id="bubbleRadius">
+<label>Width</label><input type="range" min="20" max="100" value="35" id="width">
+<label>Opacity</label><input type="range" min="0.3" max="1" step="0.05" value="0.75" id="opacity">
+<label>Image Size</label><input type="range" min="80" max="400" value="180" id="imageSize">
+<label>Avatar Size</label>
+<label>Chat Avatar Size</label>
+<input type="range" min="30" max="200" value="40" id="avatarSize">
+
+<label>Overlay Avatar Size</label>
+<input type="range" min="30" max="300" value="40" id="overlayAvatarSize">
+</div></div>
+
+<script>
+const socket=io();
+function toggle(el){const c=el.nextElementSibling;c.style.display=c.style.display==="block"?"none":"block";}
+function clearChat(){socket.emit("clear chat");}
+function spotlightSinger(){socket.emit("spotlight singer",singerName.value);}
+function spotlightTimed(){socket.emit("spotlight timed",{name:singerName.value,time:spotTime.value});}
+function clearSpotlight(){socket.emit("clear spotlight");}
+function pinMessage(){socket.emit("pin message",pinText.value);}
+function clearPin(){socket.emit("clear pin");}
+function storm(e){socket.emit("emoji storm",e);}
+function selfieWall(s){socket.emit("selfie wall",s);}
+function toggleQR(){socket.emit("toggle qr");}
+function updateLayout(){socket.emit("overlay layout",{spotlightX:spotX.value,spotlightY:spotY.value,pinX:pinX.value,pinY:pinY.value});}
+document.querySelectorAll("input[type=range]").forEach(i=>{
+  i.addEventListener("input",()=>{
+    socket.emit("settings update",{
+  fontSize:fontSize.value,
+  bubbleRadius:bubbleRadius.value,
+  width:width.value,
+  opacity:opacity.value,
+  imageSize:imageSize.value,
+
+  avatarSize:avatarSize.value, // chat only
+  overlayAvatarSize:overlayAvatarSize.value // ✅ NEW
+});
+  });
+});
+</script>
+
+</body>
+</html>
